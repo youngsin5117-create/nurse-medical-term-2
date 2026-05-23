@@ -1,0 +1,733 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>계통별 의학용어 퀴즈</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Noto+Serif+KR:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f8f6f1;
+    --card: #ffffff;
+    --card2: #f2efe8;
+    --border: #e0dbd0;
+    --accent: #2c6e8a;
+    --accent2: #e8a020;
+    --accent3: #3a8a5c;
+    --danger: #c0392b;
+    --text: #1a1a1a;
+    --text2: #5a5a5a;
+    --text3: #9a9a9a;
+    --shadow: 0 2px 12px rgba(0,0,0,0.07);
+    --radius: 12px;
+    --radius-sm: 8px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Noto Sans KR', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+  /* HEADER */
+  .header { background: var(--accent); color: #fff; padding: 1.5rem 2rem; display: flex; align-items: center; justify-content: space-between; }
+  .header h1 { font-size: 1.25rem; font-weight: 700; letter-spacing: -0.02em; }
+  .header .subtitle { font-size: 0.78rem; opacity: 0.8; margin-top: 2px; }
+  .score-badge { background: rgba(255,255,255,0.2); border-radius: 999px; padding: 6px 16px; font-size: 0.85rem; font-weight: 500; }
+
+  /* MAIN LAYOUT */
+  .container { max-width: 900px; margin: 0 auto; padding: 1.5rem; }
+
+  /* MODE SELECTOR */
+  .mode-tabs { display: flex; gap: 8px; margin-bottom: 1.5rem; flex-wrap: wrap; }
+  .mode-tab { padding: 8px 18px; border-radius: 999px; border: 1.5px solid var(--border); background: var(--card); font-size: 0.82rem; font-weight: 500; cursor: pointer; transition: all 0.15s; color: var(--text2); }
+  .mode-tab.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .mode-tab:hover:not(.active) { border-color: var(--accent); color: var(--accent); }
+
+  /* SYSTEM FILTER */
+  .system-filter { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 1.5rem; }
+  .sys-btn { padding: 5px 12px; border-radius: 999px; border: 1px solid var(--border); background: var(--card); font-size: 0.75rem; cursor: pointer; transition: all 0.15s; color: var(--text2); }
+  .sys-btn.active { background: var(--accent2); color: #fff; border-color: var(--accent2); }
+
+  /* QUIZ CARD */
+  .quiz-card { background: var(--card); border-radius: var(--radius); border: 1px solid var(--border); padding: 2rem; box-shadow: var(--shadow); position: relative; }
+  .quiz-meta { display: flex; align-items: center; gap: 8px; margin-bottom: 1.25rem; }
+  .quiz-sys-tag { font-size: 0.72rem; background: var(--card2); border: 1px solid var(--border); border-radius: 999px; padding: 3px 10px; color: var(--text2); }
+  .quiz-type-tag { font-size: 0.72rem; border-radius: 999px; padding: 3px 10px; }
+  .quiz-type-tag.ko2en { background: #e8f4ea; color: #2d7a3d; border: 1px solid #b8dfc0; }
+  .quiz-type-tag.en2ko { background: #e8f0fa; color: #2d4d8a; border: 1px solid #b8cff0; }
+  .quiz-type-tag.sentence { background: #faf0e0; color: #8a5a1a; border: 1px solid #e8c87a; }
+  .quiz-counter { margin-left: auto; font-size: 0.78rem; color: var(--text3); }
+
+  .question-label { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text3); margin-bottom: 0.5rem; }
+  .question-text { font-size: 1.15rem; font-weight: 700; color: var(--text); line-height: 1.6; margin-bottom: 1.75rem; }
+  .question-text .highlight { color: var(--accent); }
+
+  /* WORD BANK (sentence mode) */
+  .word-bank-label { font-size: 0.7rem; letter-spacing: 0.08em; color: var(--text3); margin-bottom: 0.6rem; text-transform: uppercase; }
+  .word-bank { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 1.5rem; min-height: 44px; padding: 10px; background: var(--card2); border-radius: var(--radius-sm); border: 1px dashed var(--border); }
+  .word-chip { padding: 6px 13px; background: var(--card); border: 1.5px solid var(--accent); color: var(--accent); border-radius: 999px; font-size: 0.85rem; cursor: pointer; transition: all 0.15s; user-select: none; font-weight: 500; }
+  .word-chip:hover { background: var(--accent); color: #fff; }
+  .word-chip.used { opacity: 0.3; cursor: default; pointer-events: none; }
+
+  /* ANSWER AREA (sentence mode) */
+  .answer-area-label { font-size: 0.7rem; letter-spacing: 0.08em; color: var(--text3); margin-bottom: 0.6rem; text-transform: uppercase; }
+  .answer-slots { display: flex; flex-wrap: wrap; gap: 8px; min-height: 44px; padding: 10px; background: var(--card); border-radius: var(--radius-sm); border: 1.5px solid var(--border); margin-bottom: 1.25rem; }
+  .answer-slot { padding: 6px 13px; background: #edf4fa; border: 1.5px solid var(--accent); color: var(--accent); border-radius: 999px; font-size: 0.85rem; cursor: pointer; transition: all 0.15s; font-weight: 500; }
+  .answer-slot:hover { background: #fdecea; border-color: var(--danger); color: var(--danger); }
+  .answer-slot.correct-chip { background: #e8f4ea; border-color: var(--accent3); color: var(--accent3); }
+  .answer-slot.wrong-chip { background: #fdecea; border-color: var(--danger); color: var(--danger); }
+
+  /* MC OPTIONS */
+  .mc-options { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 1.25rem; }
+  .mc-option { padding: 12px 16px; border: 1.5px solid var(--border); border-radius: var(--radius-sm); font-size: 0.9rem; cursor: pointer; transition: all 0.15s; background: var(--card); text-align: left; color: var(--text); display: flex; align-items: center; gap: 8px; }
+  .mc-option:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+  .mc-option.selected { border-color: var(--accent); background: #edf4fa; }
+  .mc-option.correct { border-color: var(--accent3); background: #e8f4ea; color: var(--accent3); font-weight: 500; }
+  .mc-option.wrong { border-color: var(--danger); background: #fdecea; color: var(--danger); }
+  .mc-option:disabled { cursor: default; }
+  .mc-opt-label { width: 22px; height: 22px; border-radius: 50%; background: var(--card2); border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; font-size: 0.72rem; font-weight: 700; flex-shrink: 0; }
+
+  /* FEEDBACK */
+  .feedback { display: none; padding: 12px 16px; border-radius: var(--radius-sm); font-size: 0.88rem; margin-bottom: 1.25rem; font-weight: 500; }
+  .feedback.show { display: flex; align-items: flex-start; gap: 8px; }
+  .feedback.correct { background: #e8f4ea; color: #2d6e3d; border: 1px solid #b8dfc0; }
+  .feedback.wrong { background: #fdecea; color: #8a2222; border: 1px solid #f0b0b0; }
+  .feedback .fb-icon { font-size: 1.1rem; flex-shrink: 0; margin-top: 1px; }
+  .feedback .fb-text { line-height: 1.5; }
+  .feedback .fb-answer { display: block; margin-top: 4px; font-size: 0.82rem; opacity: 0.8; }
+
+  /* BUTTONS */
+  .btn-row { display: flex; gap: 10px; justify-content: flex-end; align-items: center; }
+  .btn { padding: 10px 24px; border-radius: 999px; font-size: 0.88rem; font-weight: 600; cursor: pointer; transition: all 0.15s; border: none; }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:hover { background: #1f5570; }
+  .btn-secondary { background: var(--card2); color: var(--text2); border: 1px solid var(--border); }
+  .btn-secondary:hover { background: var(--border); }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  /* PROGRESS BAR */
+  .progress-bar { width: 100%; height: 4px; background: var(--border); border-radius: 999px; margin-bottom: 1.5rem; overflow: hidden; }
+  .progress-fill { height: 100%; background: var(--accent); border-radius: 999px; transition: width 0.3s; }
+
+  /* RESULT SCREEN */
+  .result-screen { display: none; text-align: center; padding: 3rem 2rem; }
+  .result-screen.show { display: block; }
+  .result-big { font-size: 3.5rem; font-weight: 700; color: var(--accent); margin-bottom: 0.5rem; }
+  .result-label { font-size: 1rem; color: var(--text2); margin-bottom: 2rem; }
+  .result-stats { display: flex; justify-content: center; gap: 2rem; margin-bottom: 2rem; }
+  .result-stat { text-align: center; }
+  .result-stat .num { font-size: 1.5rem; font-weight: 700; }
+  .result-stat .lbl { font-size: 0.78rem; color: var(--text3); margin-top: 2px; }
+  .result-stat.ok .num { color: var(--accent3); }
+  .result-stat.fail .num { color: var(--danger); }
+
+  /* START SCREEN */
+  .start-screen { text-align: center; padding: 3rem 2rem; }
+  .start-title { font-family: 'Noto Serif KR', serif; font-size: 1.6rem; font-weight: 700; margin-bottom: 0.75rem; }
+  .start-desc { color: var(--text2); font-size: 0.9rem; line-height: 1.7; margin-bottom: 2rem; }
+  .start-settings { display: flex; flex-direction: column; gap: 14px; max-width: 500px; margin: 0 auto 2rem; text-align: left; }
+  .setting-row { display: flex; flex-direction: column; gap: 6px; }
+  .setting-label { font-size: 0.78rem; font-weight: 600; color: var(--text2); text-transform: uppercase; letter-spacing: 0.06em; }
+  .setting-group { display: flex; flex-wrap: wrap; gap: 8px; }
+  .set-btn { padding: 7px 16px; border-radius: 999px; border: 1.5px solid var(--border); background: var(--card); font-size: 0.82rem; cursor: pointer; transition: all 0.15s; color: var(--text2); font-family: 'Noto Sans KR', sans-serif; }
+  .set-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .set-btn.active2 { background: var(--accent2); color: #fff; border-color: var(--accent2); }
+  .count-input { padding: 6px 12px; border: 1.5px solid var(--border); border-radius: var(--radius-sm); font-size: 0.88rem; width: 70px; font-family: 'Noto Sans KR', sans-serif; background: var(--card); }
+
+  @media(max-width:600px) {
+    .mc-options { grid-template-columns: 1fr; }
+    .header h1 { font-size: 1rem; }
+    .question-text { font-size: 1rem; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div>
+    <div class="header h1">계통별 의학용어 퀴즈</div>
+    <div class="subtitle">Medical Terminology Quiz — 10 Systems · 300+ Terms</div>
+  </div>
+  <div class="score-badge" id="headerScore">0점</div>
+</div>
+
+<div class="container">
+  <div class="progress-bar"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+
+  <!-- START SCREEN -->
+  <div class="start-screen" id="startScreen">
+    <div class="quiz-card">
+      <div class="start-title">의학용어 퀴즈</div>
+      <div class="start-desc">순환기·호흡기·신경계·소화기·비뇨기·근골격계·내분비계·혈액계·감각기계·수술 공통 용어<br>한→영, 영→한, 예문 단어 배치 세 가지 모드로 학습하세요.</div>
+      <div class="start-settings">
+        <div class="setting-row">
+          <div class="setting-label">퀴즈 모드</div>
+          <div class="setting-group" id="modeGroup">
+            <button class="set-btn active" data-mode="all">전체 혼합</button>
+            <button class="set-btn" data-mode="ko2en">한국어 → 영어</button>
+            <button class="set-btn" data-mode="en2ko">영어 → 한국어</button>
+            <button class="set-btn" data-mode="sentence">예문 단어 배치</button>
+          </div>
+        </div>
+        <div class="setting-row">
+          <div class="setting-label">계통 선택</div>
+          <div class="setting-group" id="sysGroup">
+            <button class="set-btn active2" data-sys="all">전체</button>
+            <button class="set-btn" data-sys="0">순환기</button>
+            <button class="set-btn" data-sys="1">호흡기</button>
+            <button class="set-btn" data-sys="2">신경계</button>
+            <button class="set-btn" data-sys="3">소화기</button>
+            <button class="set-btn" data-sys="4">비뇨기</button>
+            <button class="set-btn" data-sys="5">근골격계</button>
+            <button class="set-btn" data-sys="6">내분비계</button>
+            <button class="set-btn" data-sys="7">혈액·면역</button>
+            <button class="set-btn" data-sys="8">감각기·피부</button>
+            <button class="set-btn" data-sys="9">수술·공통</button>
+          </div>
+        </div>
+        <div class="setting-row">
+          <div class="setting-label">문항 수</div>
+          <div class="setting-group">
+            <input class="count-input" type="number" id="countInput" value="20" min="5" max="100">
+            <span style="font-size:0.82rem;color:var(--text2);align-self:center">문항</span>
+          </div>
+        </div>
+      </div>
+      <button class="btn btn-primary" onclick="startQuiz()" style="font-size:1rem;padding:12px 36px;">퀴즈 시작 →</button>
+    </div>
+  </div>
+
+  <!-- QUIZ SCREEN -->
+  <div id="quizScreen" style="display:none">
+    <div class="quiz-card" id="quizCard">
+      <div class="quiz-meta">
+        <span class="quiz-sys-tag" id="qSysTag"></span>
+        <span class="quiz-type-tag" id="qTypeTag"></span>
+        <span class="quiz-counter" id="qCounter"></span>
+      </div>
+      <div class="question-label" id="qLabel"></div>
+      <div class="question-text" id="qText"></div>
+
+      <!-- MC Options -->
+      <div class="mc-options" id="mcOptions"></div>
+
+      <!-- Word bank for sentence -->
+      <div id="sentenceArea" style="display:none">
+        <div class="word-bank-label">단어 목록 (클릭하여 추가)</div>
+        <div class="word-bank" id="wordBank"></div>
+        <div class="answer-area-label">나의 답 (클릭하여 제거)</div>
+        <div class="answer-slots" id="answerSlots"></div>
+      </div>
+
+      <div class="feedback" id="feedback">
+        <span class="fb-icon" id="fbIcon"></span>
+        <span class="fb-text" id="fbText"></span>
+      </div>
+      <div class="btn-row">
+        <span id="skipNote" style="font-size:0.78rem;color:var(--text3)"></span>
+        <button class="btn btn-secondary" onclick="skipQuestion()">건너뛰기</button>
+        <button class="btn btn-primary" id="checkBtn" onclick="checkAnswer()">확인</button>
+        <button class="btn btn-primary" id="nextBtn" onclick="nextQuestion()" style="display:none">다음 →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- RESULT SCREEN -->
+  <div class="result-screen quiz-card" id="resultScreen">
+    <div class="result-big" id="resultScore">0%</div>
+    <div class="result-label">퀴즈 완료!</div>
+    <div class="result-stats">
+      <div class="result-stat ok"><div class="num" id="rCorrect">0</div><div class="lbl">정답</div></div>
+      <div class="result-stat fail"><div class="num" id="rWrong">0</div><div class="lbl">오답</div></div>
+      <div class="result-stat"><div class="num" id="rTotal">0</div><div class="lbl">전체</div></div>
+    </div>
+    <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
+      <button class="btn btn-primary" onclick="startQuiz()">다시 풀기</button>
+      <button class="btn btn-secondary" onclick="showStart()">설정 변경</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const DATA = [
+  // ===== 0. 순환기계 =====
+  // 해부
+  {sys:0,sn:"순환기",ko:"심장",en:"heart",ex_ko:"환자의 heart rate가 120회/분으로 빠릅니다.",ex_en:"The patient's heart rate is 120 beats per minute, which is rapid."},
+  {sys:0,sn:"순환기",ko:"심실",en:"ventricle",ex_ko:"좌측 ventricle의 수축 기능이 저하되었습니다.",ex_en:"The contractile function of the left ventricle is decreased."},
+  {sys:0,sn:"순환기",ko:"심방",en:"atrium",ex_ko:"우측 atrium에 혈전이 관찰됩니다.",ex_en:"A thrombus is observed in the right atrium."},
+  {sys:0,sn:"순환기",ko:"심막",en:"pericardium",ex_ko:"pericardium에 삼출액이 고여 있습니다.",ex_en:"Effusion has accumulated in the pericardium."},
+  {sys:0,sn:"순환기",ko:"심내막",en:"endocardium",ex_ko:"endocardium의 염증 소견이 보입니다.",ex_en:"Inflammatory findings are noted in the endocardium."},
+  {sys:0,sn:"순환기",ko:"심외막",en:"epicardium",ex_ko:"epicardium에 부착된 혈전이 확인됩니다.",ex_en:"A thrombus attached to the epicardium is confirmed."},
+  {sys:0,sn:"순환기",ko:"심근",en:"myocardium",ex_ko:"myocardium의 괴사 범위가 넓습니다.",ex_en:"The extent of myocardial necrosis is extensive."},
+  {sys:0,sn:"순환기",ko:"대동맥",en:"aorta",ex_ko:"aorta의 직경이 5cm 이상으로 확장되어 있습니다.",ex_en:"The diameter of the aorta is dilated to more than 5 cm."},
+  {sys:0,sn:"순환기",ko:"폐동맥",en:"pulmonary artery",ex_ko:"pulmonary artery에 색전이 발생하였습니다.",ex_en:"An embolism has occurred in the pulmonary artery."},
+  {sys:0,sn:"순환기",ko:"폐정맥",en:"pulmonary vein",ex_ko:"pulmonary vein의 압력이 상승하였습니다.",ex_en:"The pressure in the pulmonary vein has increased."},
+  {sys:0,sn:"순환기",ko:"승모판",en:"mitral valve",ex_ko:"mitral valve의 협착이 심합니다.",ex_en:"Stenosis of the mitral valve is severe."},
+  {sys:0,sn:"순환기",ko:"삼첨판",en:"tricuspid valve",ex_ko:"tricuspid valve regurgitation 소견이 있습니다.",ex_en:"Tricuspid valve regurgitation is noted."},
+  {sys:0,sn:"순환기",ko:"대동맥판",en:"aortic valve",ex_ko:"aortic valve stenosis로 판막 치환이 필요합니다.",ex_en:"Valve replacement is required due to aortic valve stenosis."},
+  {sys:0,sn:"순환기",ko:"동방결절",en:"SA node",ex_ko:"SA node의 기능 저하로 서맥이 발생하였습니다.",ex_en:"Bradycardia has developed due to dysfunction of the SA node."},
+  {sys:0,sn:"순환기",ko:"방실결절",en:"AV node",ex_ko:"AV node block으로 인한 3도 방실차단입니다.",ex_en:"This is a third-degree AV block caused by AV node blockage."},
+  {sys:0,sn:"순환기",ko:"관상동맥",en:"coronary artery",ex_ko:"우측 coronary artery가 70% 협착되었습니다.",ex_en:"The right coronary artery has 70% stenosis."},
+  // 질환
+  {sys:0,sn:"순환기",ko:"심근경색",en:"myocardial infarction (MI)",ex_ko:"MI 발생 후 즉시 PCI를 시행하였습니다.",ex_en:"PCI was performed immediately after the onset of MI."},
+  {sys:0,sn:"순환기",ko:"협심증",en:"angina pectoris",ex_ko:"운동 시 angina pectoris 증상이 악화됩니다.",ex_en:"Angina pectoris symptoms worsen with exercise."},
+  {sys:0,sn:"순환기",ko:"심부전",en:"heart failure (HF)",ex_ko:"HF 환자에게 이뇨제를 투여하였습니다.",ex_en:"A diuretic was administered to the patient with heart failure."},
+  {sys:0,sn:"순환기",ko:"심방세동",en:"atrial fibrillation (AF)",ex_ko:"AF 환자는 뇌졸중 위험이 높습니다.",ex_en:"Patients with AF are at high risk of stroke."},
+  {sys:0,sn:"순환기",ko:"심실세동",en:"ventricular fibrillation (VF)",ex_ko:"VF 발생 즉시 제세동을 시행하였습니다.",ex_en:"Defibrillation was performed immediately upon VF onset."},
+  {sys:0,sn:"순환기",ko:"심실빈맥",en:"ventricular tachycardia (VT)",ex_ko:"VT가 지속되어 전기적 심율동 전환을 했습니다.",ex_en:"Electrical cardioversion was performed as VT persisted."},
+  {sys:0,sn:"순환기",ko:"심방조동",en:"atrial flutter",ex_ko:"atrial flutter의 전형적인 톱니 모양 파형입니다.",ex_en:"This is the typical sawtooth waveform of atrial flutter."},
+  {sys:0,sn:"순환기",ko:"동성서맥",en:"sinus bradycardia",ex_ko:"sinus bradycardia로 인해 어지럼증을 호소합니다.",ex_en:"The patient complains of dizziness due to sinus bradycardia."},
+  {sys:0,sn:"순환기",ko:"동성빈맥",en:"sinus tachycardia",ex_ko:"발열로 인한 sinus tachycardia가 의심됩니다.",ex_en:"Sinus tachycardia due to fever is suspected."},
+  {sys:0,sn:"순환기",ko:"고혈압",en:"hypertension (HTN)",ex_ko:"HTN 조절을 위해 antihypertensive를 복용 중입니다.",ex_en:"The patient is taking antihypertensives to control HTN."},
+  {sys:0,sn:"순환기",ko:"저혈압",en:"hypotension",ex_ko:"hypotension으로 IV fluid를 bolus 주입하였습니다.",ex_en:"IV fluid was administered as a bolus due to hypotension."},
+  {sys:0,sn:"순환기",ko:"심인성쇼크",en:"cardiogenic shock",ex_ko:"cardiogenic shock 상태로 ICU에 입실하였습니다.",ex_en:"The patient was admitted to the ICU in cardiogenic shock."},
+  {sys:0,sn:"순환기",ko:"심낭염",en:"pericarditis",ex_ko:"pericarditis로 인한 흉통이 앞으로 기울면 완화됩니다.",ex_en:"Chest pain due to pericarditis is relieved by leaning forward."},
+  {sys:0,sn:"순환기",ko:"심내막염",en:"endocarditis",ex_ko:"infective endocarditis에 항생제를 6주간 투여합니다.",ex_en:"Antibiotics are administered for 6 weeks for infective endocarditis."},
+  {sys:0,sn:"순환기",ko:"심근병증",en:"cardiomyopathy",ex_ko:"dilated cardiomyopathy로 EF가 25%입니다.",ex_en:"EF is 25% due to dilated cardiomyopathy."},
+  {sys:0,sn:"순환기",ko:"동맥경화증",en:"atherosclerosis",ex_ko:"atherosclerosis 예방을 위해 statin을 처방하였습니다.",ex_en:"A statin was prescribed to prevent atherosclerosis."},
+  {sys:0,sn:"순환기",ko:"심정지",en:"cardiac arrest",ex_ko:"cardiac arrest 발생으로 CPR을 즉시 시작했습니다.",ex_en:"CPR was immediately initiated due to cardiac arrest."},
+  // 검사
+  {sys:0,sn:"순환기",ko:"심전도",en:"electrocardiogram (ECG)",ex_ko:"12-lead ECG상 ST 분절 상승이 관찰됩니다.",ex_en:"ST-segment elevation is observed on the 12-lead ECG."},
+  {sys:0,sn:"순환기",ko:"심초음파",en:"echocardiography (Echo)",ex_ko:"Echo상 EF 35%로 심기능이 저하되어 있습니다.",ex_en:"Cardiac function is reduced with an EF of 35% on echocardiography."},
+  {sys:0,sn:"순환기",ko:"관상동맥조영술",en:"coronary angiography (CAG)",ex_ko:"CAG 결과 LAD 90% 협착이 확인되었습니다.",ex_en:"CAG revealed 90% stenosis of the LAD."},
+  {sys:0,sn:"순환기",ko:"경피적관상동맥중재술",en:"PCI",ex_ko:"PCI 시행 후 흉통이 소실되었습니다.",ex_en:"Chest pain resolved after PCI was performed."},
+  {sys:0,sn:"순환기",ko:"제세동",en:"defibrillation",ex_ko:"200J로 defibrillation을 1회 시행하였습니다.",ex_en:"Defibrillation was performed once at 200 joules."},
+  {sys:0,sn:"순환기",ko:"심폐소생술",en:"CPR",ex_ko:"CPR을 5분간 시행 후 자발 순환이 회복되었습니다.",ex_en:"Spontaneous circulation was restored after 5 minutes of CPR."},
+  {sys:0,sn:"순환기",ko:"심박출계수",en:"ejection fraction (EF)",ex_ko:"정상 EF는 55% 이상입니다.",ex_en:"A normal ejection fraction is 55% or above."},
+  {sys:0,sn:"순환기",ko:"트로포닌",en:"troponin",ex_ko:"troponin I가 급격히 상승하여 MI를 시사합니다.",ex_en:"Rapidly rising troponin I suggests myocardial infarction."},
+  {sys:0,sn:"순환기",ko:"BNP",en:"brain natriuretic peptide (BNP)",ex_ko:"BNP 1200 pg/mL로 심부전이 악화되었습니다.",ex_en:"Heart failure has worsened with a BNP of 1200 pg/mL."},
+  {sys:0,sn:"순환기",ko:"심박동조율기",en:"pacemaker",ex_ko:"3도 방실차단으로 permanent pacemaker를 삽입합니다.",ex_en:"A permanent pacemaker is inserted for third-degree AV block."},
+  {sys:0,sn:"순환기",ko:"관상동맥우회술",en:"CABG",ex_ko:"PCI가 불가하여 CABG를 시행하였습니다.",ex_en:"CABG was performed as PCI was not feasible."},
+  // ===== 1. 호흡기계 =====
+  {sys:1,sn:"호흡기",ko:"기도",en:"airway",ex_ko:"airway를 확보하기 위해 두부후굴-하악거상법을 시행합니다.",ex_en:"The head-tilt chin-lift maneuver is performed to open the airway."},
+  {sys:1,sn:"호흡기",ko:"후두",en:"larynx",ex_ko:"후두경으로 larynx를 확인 후 삽관하였습니다.",ex_en:"The larynx was visualized with a laryngoscope before intubation."},
+  {sys:1,sn:"호흡기",ko:"기관",en:"trachea",ex_ko:"trachea 정중앙에 ET tube가 위치합니다.",ex_en:"The ET tube is positioned at the midline of the trachea."},
+  {sys:1,sn:"호흡기",ko:"기관지",en:"bronchus",ex_ko:"우측 bronchus는 좌측보다 더 직선에 가깝습니다.",ex_en:"The right bronchus is more vertical than the left."},
+  {sys:1,sn:"호흡기",ko:"세기관지",en:"bronchiole",ex_ko:"천식 시 bronchiole의 경련으로 기류가 감소합니다.",ex_en:"Airflow decreases due to bronchiole spasm during asthma."},
+  {sys:1,sn:"호흡기",ko:"폐포",en:"alveolus",ex_ko:"폐포의 계면활성제가 부족하면 허탈이 발생합니다.",ex_en:"Atelectasis occurs when surfactant in the alveoli is deficient."},
+  {sys:1,sn:"호흡기",ko:"흉막",en:"pleura",ex_ko:"흉막 사이에 삼출액이 고여 있습니다.",ex_en:"Effusion has accumulated between the pleural layers."},
+  {sys:1,sn:"호흡기",ko:"횡격막",en:"diaphragm",ex_ko:"횡격막 마비로 보조 호흡근을 사용 중입니다.",ex_en:"Accessory respiratory muscles are in use due to diaphragm paralysis."},
+  {sys:1,sn:"호흡기",ko:"폐렴",en:"pneumonia",ex_ko:"community-acquired pneumonia로 항생제를 투여합니다.",ex_en:"Antibiotics are administered for community-acquired pneumonia."},
+  {sys:1,sn:"호흡기",ko:"만성폐쇄성폐질환",en:"COPD",ex_ko:"COPD 급성 악화로 응급실을 방문하였습니다.",ex_en:"The patient visited the emergency department for acute exacerbation of COPD."},
+  {sys:1,sn:"호흡기",ko:"천식",en:"asthma",ex_ko:"asthma 발작 시 속효성 기관지 확장제를 흡입합니다.",ex_en:"A short-acting bronchodilator is inhaled during an asthma attack."},
+  {sys:1,sn:"호흡기",ko:"기흉",en:"pneumothorax",ex_ko:"자연기흉이 발생하였습니다.",ex_en:"A spontaneous pneumothorax has occurred."},
+  {sys:1,sn:"호흡기",ko:"흉수",en:"pleural effusion",ex_ko:"우측에 대량의 pleural effusion이 관찰됩니다.",ex_en:"A large pleural effusion is observed on the right side."},
+  {sys:1,sn:"호흡기",ko:"폐색전증",en:"pulmonary embolism (PE)",ex_ko:"DVT가 폐로 이동하여 PE가 발생하였습니다.",ex_en:"A DVT migrated to the lungs, causing pulmonary embolism."},
+  {sys:1,sn:"호흡기",ko:"급성호흡곤란증후군",en:"ARDS",ex_ko:"PaO2/FiO2 비율이 200 미만으로 ARDS로 진단하였습니다.",ex_en:"ARDS was diagnosed with a PaO2/FiO2 ratio below 200."},
+  {sys:1,sn:"호흡기",ko:"결핵",en:"tuberculosis (TB)",ex_ko:"개방성 TB로 음압 격리 병실에 입실하였습니다.",ex_en:"The patient was admitted to a negative-pressure isolation room for active TB."},
+  {sys:1,sn:"호흡기",ko:"무기폐",en:"atelectasis",ex_ko:"수술 후 atelectasis 예방을 위해 심호흡을 격려합니다.",ex_en:"Deep breathing is encouraged to prevent postoperative atelectasis."},
+  {sys:1,sn:"호흡기",ko:"폐부종",en:"pulmonary edema",ex_ko:"급성 pulmonary edema로 산소 요구량이 급증하였습니다.",ex_en:"Oxygen requirements increased rapidly due to acute pulmonary edema."},
+  {sys:1,sn:"호흡기",ko:"수면무호흡증",en:"sleep apnea",ex_ko:"obstructive sleep apnea로 CPAP을 처방받았습니다.",ex_en:"CPAP was prescribed for obstructive sleep apnea."},
+  {sys:1,sn:"호흡기",ko:"산소포화도",en:"SpO2",ex_ko:"SpO2 88%로 산소 공급을 4L/min으로 늘렸습니다.",ex_en:"Oxygen supply was increased to 4 L/min due to SpO2 of 88%."},
+  {sys:1,sn:"호흡기",ko:"동맥혈가스분석",en:"ABG",ex_ko:"ABG상 pH 7.28로 호흡성 산증입니다.",ex_en:"ABG shows pH 7.28, indicating respiratory acidosis."},
+  {sys:1,sn:"호흡기",ko:"기관삽관",en:"endotracheal intubation (ETI)",ex_ko:"의식 저하로 긴급 ETI를 시행하였습니다.",ex_en:"Emergency ETI was performed due to decreased consciousness."},
+  {sys:1,sn:"호흡기",ko:"흉관삽입",en:"chest tube insertion",ex_ko:"기흉 치료를 위해 chest tube를 삽입하였습니다.",ex_en:"A chest tube was inserted to treat the pneumothorax."},
+  {sys:1,sn:"호흡기",ko:"기계환기",en:"mechanical ventilation (MV)",ex_ko:"MV 설정: FiO2 0.5, PEEP 8입니다.",ex_en:"MV settings: FiO2 0.5, PEEP 8."},
+  {sys:1,sn:"호흡기",ko:"흡인",en:"suction",ex_ko:"기도 분비물이 많아 suction을 시행하였습니다.",ex_en:"Suctioning was performed due to excessive airway secretions."},
+  {sys:1,sn:"호흡기",ko:"폐기능검사",en:"PFT",ex_ko:"PFT상 FEV1/FVC 65%로 폐쇄성 패턴입니다.",ex_en:"PFT shows an obstructive pattern with FEV1/FVC of 65%."},
+  // ===== 2. 신경계 =====
+  {sys:2,sn:"신경계",ko:"뇌",en:"brain",ex_ko:"뇌의 혈류가 차단되면 수 분 내에 손상이 발생합니다.",ex_en:"Brain damage occurs within minutes when blood flow is interrupted."},
+  {sys:2,sn:"신경계",ko:"척수",en:"spinal cord",ex_ko:"흉추 10번 이하 척수 손상으로 하지마비가 발생하였습니다.",ex_en:"Paraplegia developed due to spinal cord injury below T10."},
+  {sys:2,sn:"신경계",ko:"뇌막",en:"meninges",ex_ko:"뇌막의 염증으로 두통과 경부강직이 심합니다.",ex_en:"Severe headache and neck stiffness are present due to meningeal inflammation."},
+  {sys:2,sn:"신경계",ko:"뇌척수액",en:"CSF",ex_ko:"CSF 압력이 상승하여 두통이 심합니다.",ex_en:"Severe headache is present due to increased CSF pressure."},
+  {sys:2,sn:"신경계",ko:"혈뇌장벽",en:"BBB",ex_ko:"BBB를 통과하는 항생제를 선택해야 합니다.",ex_en:"An antibiotic that crosses the blood-brain barrier must be selected."},
+  {sys:2,sn:"신경계",ko:"뇌졸중",en:"stroke (CVA)",ex_ko:"CVA 발생 4.5시간 이내에 tPA를 투여할 수 있습니다.",ex_en:"tPA can be administered within 4.5 hours of CVA onset."},
+  {sys:2,sn:"신경계",ko:"뇌경색",en:"cerebral infarction",ex_ko:"MCA territory 뇌경색으로 좌측 편마비가 왔습니다.",ex_en:"Left-sided hemiplegia developed due to MCA territory infarction."},
+  {sys:2,sn:"신경계",ko:"뇌출혈",en:"ICH",ex_ko:"기저핵 ICH로 혈종 크기가 40mL입니다.",ex_en:"The hematoma is 40 mL in size due to basal ganglia ICH."},
+  {sys:2,sn:"신경계",ko:"지주막하출혈",en:"SAH",ex_ko:"벼락두통으로 내원하여 SAH가 확인되었습니다.",ex_en:"The patient presented with a thunderclap headache, and SAH was confirmed."},
+  {sys:2,sn:"신경계",ko:"두개내압상승",en:"increased ICP",ex_ko:"ICP 상승으로 Cushing triad가 나타났습니다.",ex_en:"The Cushing triad appeared due to elevated ICP."},
+  {sys:2,sn:"신경계",ko:"뇌전증",en:"epilepsy",ex_ko:"epilepsy 환자의 발작 중 낙상 예방이 중요합니다.",ex_en:"Fall prevention during seizures is important for patients with epilepsy."},
+  {sys:2,sn:"신경계",ko:"뇌막염",en:"meningitis",ex_ko:"세균성 meningitis는 응급 항생제 투여가 필요합니다.",ex_en:"Bacterial meningitis requires emergency antibiotic administration."},
+  {sys:2,sn:"신경계",ko:"파킨슨병",en:"Parkinson's disease (PD)",ex_ko:"PD 환자에게 levodopa를 처방하였습니다.",ex_en:"Levodopa was prescribed for the patient with Parkinson's disease."},
+  {sys:2,sn:"신경계",ko:"치매",en:"dementia",ex_ko:"알츠하이머 dementia 환자의 안전 환경을 조성합니다.",ex_en:"A safe environment is created for a patient with Alzheimer's dementia."},
+  {sys:2,sn:"신경계",ko:"길랭-바레증후군",en:"GBS",ex_ko:"GBS로 상행성 마비가 진행되고 있습니다.",ex_en:"Ascending paralysis is progressing due to GBS."},
+  {sys:2,sn:"신경계",ko:"글래스고혼수척도",en:"GCS",ex_ko:"GCS 8점 이하는 기관삽관을 고려합니다.",ex_en:"Endotracheal intubation is considered for a GCS score of 8 or below."},
+  {sys:2,sn:"신경계",ko:"뇌CT",en:"brain CT",ex_ko:"뇌CT상 좌측 기저핵에 출혈이 확인됩니다.",ex_en:"Brain CT confirms hemorrhage in the left basal ganglia."},
+  {sys:2,sn:"신경계",ko:"요추천자",en:"LP",ex_ko:"LP 시행 후 복와위를 1시간 유지합니다.",ex_en:"The prone position is maintained for 1 hour after LP."},
+  {sys:2,sn:"신경계",ko:"동공반응",en:"pupillary reflex",ex_ko:"동공이 산대되고 반응이 소실되어 뇌간 압박을 시사합니다.",ex_en:"Dilated and unresponsive pupils suggest brainstem compression."},
+  {sys:2,sn:"신경계",ko:"삼투압요법",en:"osmotherapy",ex_ko:"20% mannitol로 osmotherapy를 시행하였습니다.",ex_en:"Osmotherapy was administered with 20% mannitol."},
+  // ===== 3. 소화기계 =====
+  {sys:3,sn:"소화기",ko:"식도",en:"esophagus",ex_ko:"식도 정맥류 출혈로 hematemesis가 발생하였습니다.",ex_en:"Hematemesis occurred due to esophageal variceal bleeding."},
+  {sys:3,sn:"소화기",ko:"위",en:"stomach",ex_ko:"위의 용량은 약 1~1.5L입니다.",ex_en:"The capacity of the stomach is approximately 1 to 1.5 liters."},
+  {sys:3,sn:"소화기",ko:"십이지장",en:"duodenum",ex_ko:"십이지장 궤양으로 공복통을 호소합니다.",ex_en:"The patient complains of epigastric pain on an empty stomach due to a duodenal ulcer."},
+  {sys:3,sn:"소화기",ko:"대장",en:"colon",ex_ko:"대장 내시경상 S자 결장에 용종이 있습니다.",ex_en:"A polyp is found in the sigmoid colon on colonoscopy."},
+  {sys:3,sn:"소화기",ko:"직장",en:"rectum",ex_ko:"직장 출혈로 hematochezia가 발생하였습니다.",ex_en:"Hematochezia occurred due to rectal bleeding."},
+  {sys:3,sn:"소화기",ko:"간",en:"liver",ex_ko:"간의 무게는 약 1,500g입니다.",ex_en:"The liver weighs approximately 1,500 grams."},
+  {sys:3,sn:"소화기",ko:"담낭",en:"gallbladder",ex_ko:"담낭에 결석이 다수 관찰됩니다.",ex_en:"Multiple gallstones are observed in the gallbladder."},
+  {sys:3,sn:"소화기",ko:"췌장",en:"pancreas",ex_ko:"췌장은 복막 후방에 위치합니다.",ex_en:"The pancreas is located in the retroperitoneum."},
+  {sys:3,sn:"소화기",ko:"위염",en:"gastritis",ex_ko:"H. pylori 감염에 의한 만성 gastritis입니다.",ex_en:"This is chronic gastritis caused by H. pylori infection."},
+  {sys:3,sn:"소화기",ko:"위궤양",en:"gastric ulcer",ex_ko:"gastric ulcer 천공으로 응급 수술을 시행합니다.",ex_en:"Emergency surgery is performed for gastric ulcer perforation."},
+  {sys:3,sn:"소화기",ko:"위장관출혈",en:"GI bleeding",ex_ko:"상부 GI bleeding으로 혈변과 저혈압이 나타났습니다.",ex_en:"Bloody stool and hypotension appeared due to upper GI bleeding."},
+  {sys:3,sn:"소화기",ko:"크론병",en:"Crohn's disease",ex_ko:"크론병의 특징은 skip lesion입니다.",ex_en:"Skip lesions are characteristic of Crohn's disease."},
+  {sys:3,sn:"소화기",ko:"궤양성대장염",en:"ulcerative colitis (UC)",ex_ko:"UC로 혈성 설사가 1일 10회 이상 발생합니다.",ex_en:"Bloody diarrhea occurs more than 10 times a day due to UC."},
+  {sys:3,sn:"소화기",ko:"간경변",en:"liver cirrhosis",ex_ko:"간경변 환자에게 복수와 황달이 나타났습니다.",ex_en:"Ascites and jaundice appeared in the patient with liver cirrhosis."},
+  {sys:3,sn:"소화기",ko:"췌장염",en:"pancreatitis",ex_ko:"급성 pancreatitis로 혈청 amylase가 급상승하였습니다.",ex_en:"Serum amylase rose sharply due to acute pancreatitis."},
+  {sys:3,sn:"소화기",ko:"장폐색",en:"intestinal obstruction",ex_ko:"수술 후 paralytic ileus로 배변이 없습니다.",ex_en:"There is no bowel movement due to postoperative paralytic ileus."},
+  {sys:3,sn:"소화기",ko:"복막염",en:"peritonitis",ex_ko:"복막염으로 board-like rigidity가 나타났습니다.",ex_en:"Board-like rigidity appeared due to peritonitis."},
+  {sys:3,sn:"소화기",ko:"역류성식도염",en:"GERD",ex_ko:"GERD로 식후 흉작열감을 호소합니다.",ex_en:"The patient complains of heartburn after meals due to GERD."},
+  {sys:3,sn:"소화기",ko:"복수",en:"ascites",ex_ko:"간경변으로 대량의 ascites가 발생하였습니다.",ex_en:"Massive ascites developed due to liver cirrhosis."},
+  {sys:3,sn:"소화기",ko:"상부내시경",en:"EGD",ex_ko:"EGD상 위체부에 궤양이 확인되었습니다.",ex_en:"An ulcer is confirmed in the gastric body on EGD."},
+  {sys:3,sn:"소화기",ko:"대장내시경",en:"colonoscopy",ex_ko:"colonoscopy로 용종을 2개 제거하였습니다.",ex_en:"Two polyps were removed during colonoscopy."},
+  {sys:3,sn:"소화기",ko:"간기능검사",en:"LFT",ex_ko:"LFT: AST 250, ALT 320으로 간 손상이 의심됩니다.",ex_en:"LFT: AST 250 and ALT 320 suggest liver damage."},
+  {sys:3,sn:"소화기",ko:"비위관",en:"NGT",ex_ko:"NGT 삽입 후 위 내용물 500mL가 배출되었습니다.",ex_en:"500 mL of gastric contents drained after NGT insertion."},
+  {sys:3,sn:"소화기",ko:"금식",en:"NPO",ex_ko:"수술 전날 자정부터 NPO입니다.",ex_en:"The patient is NPO from midnight the night before surgery."},
+  {sys:3,sn:"소화기",ko:"복수천자",en:"paracentesis",ex_ko:"치료적 paracentesis로 4L를 배액하였습니다.",ex_en:"4 liters were drained through therapeutic paracentesis."},
+  // ===== 4. 비뇨기계 =====
+  {sys:4,sn:"비뇨기",ko:"신장",en:"kidney",ex_ko:"신장은 후복막 공간에 좌우 1쌍이 있습니다.",ex_en:"A pair of kidneys are located in the retroperitoneal space."},
+  {sys:4,sn:"비뇨기",ko:"요관",en:"ureter",ex_ko:"요관 결석으로 측복부 산통이 발생하였습니다.",ex_en:"Flank colic pain developed due to ureteral calculi."},
+  {sys:4,sn:"비뇨기",ko:"방광",en:"urinary bladder",ex_ko:"방광 용적이 350mL 이상이면 도뇨를 시행합니다.",ex_en:"Catheterization is performed when bladder volume exceeds 350 mL."},
+  {sys:4,sn:"비뇨기",ko:"네프론",en:"nephron",ex_ko:"네프론의 수가 감소하면 GFR이 저하됩니다.",ex_en:"GFR decreases as the number of nephrons declines."},
+  {sys:4,sn:"비뇨기",ko:"사구체",en:"glomerulus",ex_ko:"사구체 여과율 60 미만은 CKD를 시사합니다.",ex_en:"A GFR below 60 suggests chronic kidney disease."},
+  {sys:4,sn:"비뇨기",ko:"급성신손상",en:"AKI",ex_ko:"패혈증으로 인한 AKI로 투석을 고려합니다.",ex_en:"Dialysis is being considered for AKI caused by sepsis."},
+  {sys:4,sn:"비뇨기",ko:"만성신장병",en:"CKD",ex_ko:"CKD stage 5로 혈액 투석을 주 3회 시행합니다.",ex_en:"Hemodialysis is performed three times a week for CKD stage 5."},
+  {sys:4,sn:"비뇨기",ko:"요로감염",en:"UTI",ex_ko:"재발성 UTI로 예방적 항생제를 고려합니다.",ex_en:"Prophylactic antibiotics are being considered for recurrent UTI."},
+  {sys:4,sn:"비뇨기",ko:"신우신염",en:"pyelonephritis",ex_ko:"급성 pyelonephritis로 고열과 늑척추각 압통이 있습니다.",ex_en:"High fever and costovertebral angle tenderness are present due to acute pyelonephritis."},
+  {sys:4,sn:"비뇨기",ko:"단백뇨",en:"proteinuria",ex_ko:"24시간 소변 단백이 3.5g 이상으로 신증후군 범위입니다.",ex_en:"24-hour urine protein of 3.5 g or more is in the nephrotic range."},
+  {sys:4,sn:"비뇨기",ko:"혈뇨",en:"hematuria",ex_ko:"육안적 hematuria로 방광암을 감별해야 합니다.",ex_en:"Bladder cancer must be ruled out in cases of gross hematuria."},
+  {sys:4,sn:"비뇨기",ko:"핍뇨",en:"oliguria",ex_ko:"수술 후 oliguria로 IV fluid를 증량하였습니다.",ex_en:"IV fluid was increased due to postoperative oliguria."},
+  {sys:4,sn:"비뇨기",ko:"무뇨",en:"anuria",ex_ko:"완전 무뇨로 응급 투석이 필요합니다.",ex_en:"Emergency dialysis is required due to complete anuria."},
+  {sys:4,sn:"비뇨기",ko:"요저류",en:"urinary retention",ex_ko:"BPH로 인한 요저류로 도뇨관을 삽입하였습니다.",ex_en:"A urinary catheter was inserted for urinary retention caused by BPH."},
+  {sys:4,sn:"비뇨기",ko:"요실금",en:"urinary incontinence",ex_ko:"복압성 요실금으로 골반저 운동을 교육합니다.",ex_en:"Pelvic floor exercises are taught for stress urinary incontinence."},
+  {sys:4,sn:"비뇨기",ko:"소변검사",en:"urinalysis (UA)",ex_ko:"UA상 WBC cast가 보여 신우신염을 시사합니다.",ex_en:"WBC casts on UA suggest pyelonephritis."},
+  {sys:4,sn:"비뇨기",ko:"사구체여과율",en:"GFR",ex_ko:"eGFR 28 mL/min으로 CKD stage 4입니다.",ex_en:"An eGFR of 28 mL/min indicates CKD stage 4."},
+  {sys:4,sn:"비뇨기",ko:"크레아티닌",en:"creatinine (Cr)",ex_ko:"혈청 Cr이 2.5mg/dL로 상승하였습니다.",ex_en:"Serum creatinine has risen to 2.5 mg/dL."},
+  {sys:4,sn:"비뇨기",ko:"유치도뇨관",en:"Foley catheter",ex_ko:"Foley catheter 삽입 3일째, 소변색이 혼탁합니다.",ex_en:"On day 3 after Foley catheter insertion, the urine appears cloudy."},
+  {sys:4,sn:"비뇨기",ko:"혈액투석",en:"hemodialysis (HD)",ex_ko:"HD는 주 3회, 4시간씩 시행합니다.",ex_en:"HD is performed three times a week for 4 hours per session."},
+  {sys:4,sn:"비뇨기",ko:"수분섭취배설량",en:"I&O",ex_ko:"I&O 기록: 입력 2,400mL / 출력 1,800mL입니다.",ex_en:"I&O record: intake 2,400 mL and output 1,800 mL."},
+  // ===== 5. 근골격계 =====
+  {sys:5,sn:"근골격계",ko:"뼈",en:"bone",ex_ko:"성인의 뼈 수는 약 206개입니다.",ex_en:"An adult has approximately 206 bones."},
+  {sys:5,sn:"근골격계",ko:"관절",en:"joint",ex_ko:"무릎 관절은 인체 최대의 활막 관절입니다.",ex_en:"The knee joint is the largest synovial joint in the human body."},
+  {sys:5,sn:"근골격계",ko:"인대",en:"ligament",ex_ko:"ACL 파열로 무릎 불안정성이 나타났습니다.",ex_en:"Knee instability developed due to ACL rupture."},
+  {sys:5,sn:"근골격계",ko:"힘줄",en:"tendon",ex_ko:"아킬레스 tendon 파열로 수술을 시행합니다.",ex_en:"Surgery is being performed for Achilles tendon rupture."},
+  {sys:5,sn:"근골격계",ko:"연골",en:"cartilage",ex_ko:"관절 연골이 닳아 퇴행성 관절염이 생겼습니다.",ex_en:"Osteoarthritis has developed due to worn articular cartilage."},
+  {sys:5,sn:"근골격계",ko:"골절",en:"fracture",ex_ko:"대퇴골 경부 fracture로 고관절 치환술을 시행합니다.",ex_en:"Hip replacement surgery is performed for femoral neck fracture."},
+  {sys:5,sn:"근골격계",ko:"탈구",en:"dislocation",ex_ko:"어깨 dislocation을 도수 정복하였습니다.",ex_en:"Shoulder dislocation was reduced by manual manipulation."},
+  {sys:5,sn:"근골격계",ko:"염좌",en:"sprain",ex_ko:"발목 3도 sprain으로 깁스를 적용합니다.",ex_en:"A cast is applied for grade 3 ankle sprain."},
+  {sys:5,sn:"근골격계",ko:"퇴행성관절염",en:"osteoarthritis (OA)",ex_ko:"무릎 OA로 계단 오르내리기가 어렵습니다.",ex_en:"Going up and down stairs is difficult due to knee OA."},
+  {sys:5,sn:"근골격계",ko:"류마티스관절염",en:"rheumatoid arthritis (RA)",ex_ko:"RA로 조조강직이 1시간 이상 지속됩니다.",ex_en:"Morning stiffness lasting more than 1 hour is present due to RA."},
+  {sys:5,sn:"근골격계",ko:"골다공증",en:"osteoporosis",ex_ko:"T-score -2.5 이하로 골다공증으로 진단합니다.",ex_en:"Osteoporosis is diagnosed with a T-score of -2.5 or below."},
+  {sys:5,sn:"근골격계",ko:"통풍",en:"gout",ex_ko:"통풍 발작으로 엄지발가락이 심하게 붓고 아픕니다.",ex_en:"The big toe is severely swollen and painful due to a gout attack."},
+  {sys:5,sn:"근골격계",ko:"추간판탈출증",en:"HIVD",ex_ko:"L4-5 HIVD로 우측 하지 방사통이 심합니다.",ex_en:"Severe right lower extremity radiculopathy is present due to L4-5 HIVD."},
+  {sys:5,sn:"근골격계",ko:"X선",en:"X-ray",ex_ko:"골절 의심으로 X-ray 2방향 촬영을 시행합니다.",ex_en:"Two-view X-ray is performed due to suspected fracture."},
+  {sys:5,sn:"근골격계",ko:"부목",en:"splint",ex_ko:"전완부 골절에 팔꿈치아래 부목을 적용합니다.",ex_en:"A below-elbow splint is applied for forearm fracture."},
+  {sys:5,sn:"근골격계",ko:"물리치료",en:"physical therapy (PT)",ex_ko:"슬관절 전치환술 후 PT를 매일 진행합니다.",ex_en:"PT is performed daily after total knee replacement."},
+  // ===== 6. 내분비계 =====
+  {sys:6,sn:"내분비계",ko:"인슐린",en:"insulin",ex_ko:"식사 전 속효성 인슐린을 피하 주사합니다.",ex_en:"Rapid-acting insulin is injected subcutaneously before meals."},
+  {sys:6,sn:"내분비계",ko:"글루카곤",en:"glucagon",ex_ko:"저혈당 응급 시 glucagon 1mg을 IM 주사합니다.",ex_en:"Glucagon 1 mg is injected intramuscularly for hypoglycemic emergency."},
+  {sys:6,sn:"내분비계",ko:"코티솔",en:"cortisol",ex_ko:"아침 8시 코티솔 측정값이 정상보다 낮습니다.",ex_en:"The cortisol level measured at 8 AM is below normal."},
+  {sys:6,sn:"내분비계",ko:"에피네프린",en:"epinephrine",ex_ko:"아나필락시스 시 에피네프린 0.3mg을 IM 주사합니다.",ex_en:"Epinephrine 0.3 mg is injected intramuscularly for anaphylaxis."},
+  {sys:6,sn:"내분비계",ko:"당뇨병",en:"diabetes mellitus (DM)",ex_ko:"DM 환자의 혈당 목표: 공복 80~130 mg/dL입니다.",ex_en:"The blood glucose target for DM patients is 80 to 130 mg/dL fasting."},
+  {sys:6,sn:"내분비계",ko:"저혈당",en:"hypoglycemia",ex_ko:"저혈당 발생 시 15g의 단당류를 즉시 섭취합니다.",ex_en:"15 grams of simple sugar are taken immediately when hypoglycemia occurs."},
+  {sys:6,sn:"내분비계",ko:"당뇨병성케톤산증",en:"DKA",ex_ko:"DKA: 혈당 250 이상, pH 7.3 미만, ketone 양성입니다.",ex_en:"DKA criteria: blood glucose above 250, pH below 7.3, and positive ketones."},
+  {sys:6,sn:"내분비계",ko:"갑상선기능항진증",en:"hyperthyroidism",ex_ko:"그레이브스병으로 hyperthyroidism이 발생하였습니다.",ex_en:"Hyperthyroidism developed due to Graves' disease."},
+  {sys:6,sn:"내분비계",ko:"갑상선기능저하증",en:"hypothyroidism",ex_ko:"hypothyroidism으로 피로와 체중 증가가 있습니다.",ex_en:"Fatigue and weight gain are present due to hypothyroidism."},
+  {sys:6,sn:"내분비계",ko:"쿠싱증후군",en:"Cushing's syndrome",ex_ko:"쿠싱증후군의 특징인 달 모양 얼굴이 나타납니다.",ex_en:"The characteristic moon face of Cushing's syndrome is present."},
+  {sys:6,sn:"내분비계",ko:"부신기능부전",en:"adrenal insufficiency",ex_ko:"부신 위기 시 hydrocortisone을 즉시 투여합니다.",ex_en:"Hydrocortisone is administered immediately during an adrenal crisis."},
+  {sys:6,sn:"내분비계",ko:"요붕증",en:"diabetes insipidus (DI)",ex_ko:"중추성 DI에 desmopressin을 투여합니다.",ex_en:"Desmopressin is administered for central diabetes insipidus."},
+  {sys:6,sn:"내분비계",ko:"혈당검사",en:"blood glucose test",ex_ko:"식전과 식후 2시간 혈당을 모두 기록합니다.",ex_en:"Pre-meal and 2-hour post-meal blood glucose levels are both recorded."},
+  {sys:6,sn:"내분비계",ko:"당화혈색소",en:"HbA1c",ex_ko:"HbA1c 9.2%로 혈당 조절이 불량합니다.",ex_en:"Blood glucose control is poor with an HbA1c of 9.2%."},
+  {sys:6,sn:"내분비계",ko:"갑상선기능검사",en:"TFT",ex_ko:"TFT: TSH 0.01 mIU/L로 갑상선 기능 항진을 시사합니다.",ex_en:"TFT: TSH 0.01 mIU/L indicates hyperthyroidism."},
+  // ===== 7. 혈액·면역계 =====
+  {sys:7,sn:"혈액·면역",ko:"적혈구",en:"RBC",ex_ko:"RBC 수치가 감소하여 빈혈을 확인합니다.",ex_en:"Decreased RBC count confirms anemia."},
+  {sys:7,sn:"혈액·면역",ko:"백혈구",en:"WBC",ex_ko:"WBC 25,000으로 감염 또는 백혈병을 의심합니다.",ex_en:"A WBC of 25,000 raises suspicion for infection or leukemia."},
+  {sys:7,sn:"혈액·면역",ko:"혈소판",en:"platelet",ex_ko:"혈소판이 50,000 이하로 출혈 예방에 주의합니다.",ex_en:"Bleeding precautions are necessary with a platelet count of 50,000 or below."},
+  {sys:7,sn:"혈액·면역",ko:"헤모글로빈",en:"hemoglobin (Hb)",ex_ko:"Hb 7.2 g/dL로 수혈을 고려합니다.",ex_en:"Blood transfusion is being considered with an Hb of 7.2 g/dL."},
+  {sys:7,sn:"혈액·면역",ko:"헤마토크리트",en:"hematocrit (Hct)",ex_ko:"Hct 22%로 심한 빈혈 상태입니다.",ex_en:"The patient is in a state of severe anemia with an Hct of 22%."},
+  {sys:7,sn:"혈액·면역",ko:"빈혈",en:"anemia",ex_ko:"빈혈로 어지럼증과 창백함이 나타납니다.",ex_en:"Dizziness and pallor appear due to anemia."},
+  {sys:7,sn:"혈액·면역",ko:"혈소판감소증",en:"thrombocytopenia",ex_ko:"혈소판 20,000 이하로 자발 출혈 위험이 높습니다.",ex_en:"The risk of spontaneous bleeding is high with a platelet count below 20,000."},
+  {sys:7,sn:"혈액·면역",ko:"파종성혈관내응고",en:"DIC",ex_ko:"패혈증에 의한 DIC로 PT와 aPTT가 연장되었습니다.",ex_en:"PT and aPTT are prolonged due to DIC caused by sepsis."},
+  {sys:7,sn:"혈액·면역",ko:"백혈병",en:"leukemia",ex_ko:"급성 골수성 leukemia 진단 후 항암 치료를 시작합니다.",ex_en:"Chemotherapy is initiated after diagnosis of acute myeloid leukemia."},
+  {sys:7,sn:"혈액·면역",ko:"패혈증",en:"sepsis",ex_ko:"패혈증 번들: 1시간 내 항생제와 혈액배양을 시행합니다.",ex_en:"Sepsis bundle: administer antibiotics and draw blood cultures within 1 hour."},
+  {sys:7,sn:"혈액·면역",ko:"아나필락시스",en:"anaphylaxis",ex_ko:"아나필락시스 시 에피네프린을 즉시 투여합니다.",ex_en:"Epinephrine is administered immediately for anaphylaxis."},
+  {sys:7,sn:"혈액·면역",ko:"중성구감소성발열",en:"febrile neutropenia",ex_ko:"febrile neutropenia 발생 시 즉시 광범위 항생제를 투여합니다.",ex_en:"Broad-spectrum antibiotics are administered immediately for febrile neutropenia."},
+  {sys:7,sn:"혈액·면역",ko:"전혈구계산",en:"CBC",ex_ko:"CBC에서 Hb, WBC, platelet을 모두 확인합니다.",ex_en:"Hb, WBC, and platelet count are all checked on CBC."},
+  {sys:7,sn:"혈액·면역",ko:"수혈",en:"blood transfusion",ex_ko:"수혈 시작 15분간 활력징후와 반응을 관찰합니다.",ex_en:"Vital signs and reactions are monitored for 15 minutes after starting the transfusion."},
+  {sys:7,sn:"혈액·면역",ko:"응고검사",en:"PT / aPTT / INR",ex_ko:"INR 3.5로 와파린 과다 복용이 의심됩니다.",ex_en:"Warfarin overdose is suspected with an INR of 3.5."},
+  // ===== 8. 감각기·피부계 =====
+  {sys:8,sn:"감각기·피부",ko:"표피",en:"epidermis",ex_ko:"표피의 방어 기능이 손상되면 감염 위험이 증가합니다.",ex_en:"The risk of infection increases when the protective function of the epidermis is compromised."},
+  {sys:8,sn:"감각기·피부",ko:"진피",en:"dermis",ex_ko:"진피층까지 손상된 2도 화상입니다.",ex_en:"This is a second-degree burn with damage extending to the dermis."},
+  {sys:8,sn:"감각기·피부",ko:"욕창",en:"pressure injury",ex_ko:"천골부 욕창이 stage 3로 진행되었습니다.",ex_en:"The sacral pressure injury has progressed to stage 3."},
+  {sys:8,sn:"감각기·피부",ko:"봉와직염",en:"cellulitis",ex_ko:"좌측 하지 봉와직염으로 항생제 치료를 시작합니다.",ex_en:"Antibiotic treatment is initiated for left lower extremity cellulitis."},
+  {sys:8,sn:"감각기·피부",ko:"창상",en:"wound",ex_ko:"수술 창상은 clean wound로 분류됩니다.",ex_en:"The surgical wound is classified as a clean wound."},
+  {sys:8,sn:"감각기·피부",ko:"화상",en:"burn",ex_ko:"TBSA 20% 이상 화상은 즉시 수액 소생을 시작합니다.",ex_en:"Fluid resuscitation is initiated immediately for burns involving 20% or more of TBSA."},
+  {sys:8,sn:"감각기·피부",ko:"두드러기",en:"urticaria",ex_ko:"두드러기 발생 시 원인 알레르겐을 파악합니다.",ex_en:"The causative allergen is identified when urticaria occurs."},
+  {sys:8,sn:"감각기·피부",ko:"녹내장",en:"glaucoma",ex_ko:"급성 폐쇄각 녹내장은 즉각적 치료가 필요합니다.",ex_en:"Acute angle-closure glaucoma requires immediate treatment."},
+  {sys:8,sn:"감각기·피부",ko:"백내장",en:"cataract",ex_ko:"백내장 수술 후 인공수정체를 삽입하였습니다.",ex_en:"An intraocular lens was inserted after cataract surgery."},
+  {sys:8,sn:"감각기·피부",ko:"중이염",en:"otitis media",ex_ko:"소아의 중이염은 항생제 또는 고막절개로 치료합니다.",ex_en:"Otitis media in children is treated with antibiotics or myringotomy."},
+  {sys:8,sn:"감각기·피부",ko:"어지럼증",en:"vertigo",ex_ko:"체위성 어지럼증은 Epley 수기로 치료합니다.",ex_en:"Positional vertigo is treated with the Epley maneuver."},
+  {sys:8,sn:"감각기·피부",ko:"난청",en:"hearing loss",ex_ko:"노인성 난청은 고음역대부터 손실이 시작됩니다.",ex_en:"Age-related hearing loss begins with high-frequency sounds."},
+  // ===== 9. 수술·공통 =====
+  {sys:9,sn:"수술·공통",ko:"수술 전 간호",en:"preoperative care",ex_ko:"수술 전 간호로 환자 확인과 알레르기를 재확인합니다.",ex_en:"Patient identification and allergies are reconfirmed during preoperative care."},
+  {sys:9,sn:"수술·공통",ko:"전신마취",en:"general anesthesia (GA)",ex_ko:"GA 후 기도 반사가 회복될 때까지 관찰합니다.",ex_en:"The patient is monitored until airway reflexes recover after GA."},
+  {sys:9,sn:"수술·공통",ko:"척추마취",en:"spinal anesthesia",ex_ko:"하지 수술에 척추마취를 적용하였습니다.",ex_en:"Spinal anesthesia was applied for lower extremity surgery."},
+  {sys:9,sn:"수술·공통",ko:"절개",en:"incision",ex_ko:"정중 절개로 개복 수술을 시행합니다.",ex_en:"Open abdominal surgery is performed via a midline incision."},
+  {sys:9,sn:"수술·공통",ko:"봉합",en:"suture",ex_ko:"Nylon 4-0으로 피부를 봉합하였습니다.",ex_en:"The skin was sutured with Nylon 4-0."},
+  {sys:9,sn:"수술·공통",ko:"지혈",en:"hemostasis",ex_ko:"전기소작으로 지혈을 시행하였습니다.",ex_en:"Hemostasis was achieved using electrocautery."},
+  {sys:9,sn:"수술·공통",ko:"배액",en:"drainage",ex_ko:"JP 배액관에서 하루 100mL가 배출됩니다.",ex_en:"100 mL drains per day from the JP drain."},
+  {sys:9,sn:"수술·공통",ko:"마취후회복실",en:"PACU",ex_ko:"PACU에서 Aldrete score 9점 이상이면 귀환합니다.",ex_en:"The patient is transferred out of the PACU when the Aldrete score reaches 9 or above."},
+  {sys:9,sn:"수술·공통",ko:"활력징후",en:"vital signs (VS)",ex_ko:"VS: BT 38.5도, HR 102회, BP 88/56 mmHg입니다.",ex_en:"VS: BT 38.5°C, HR 102/min, BP 88/56 mmHg."},
+  {sys:9,sn:"수술·공통",ko:"발열",en:"fever",ex_ko:"발열 원인 감별을 위해 혈액배양을 채취합니다.",ex_en:"Blood cultures are drawn to identify the cause of fever."},
+  {sys:9,sn:"수술·공통",ko:"통증",en:"pain",ex_ko:"NRS 7점으로 morphine을 투여하였습니다.",ex_en:"Morphine was administered for a pain NRS score of 7."},
+  {sys:9,sn:"수술·공통",ko:"부종",en:"edema",ex_ko:"양측 하지 부종이 pitting grade 2+입니다.",ex_en:"Bilateral lower extremity edema is at pitting grade 2+."},
+  {sys:9,sn:"수술·공통",ko:"청색증",en:"cyanosis",ex_ko:"입술 주위 청색증이 나타나 산소를 공급합니다.",ex_en:"Oxygen is supplied as perioral cyanosis has appeared."},
+  {sys:9,sn:"수술·공통",ko:"황달",en:"jaundice",ex_ko:"공막이 노랗게 변하여 황달을 확인합니다.",ex_en:"Yellowing of the sclera confirms jaundice."},
+  {sys:9,sn:"수술·공통",ko:"섬망",en:"delirium",ex_ko:"수술 후 섬망이 발생하여 CAM 도구로 평가합니다.",ex_en:"Postoperative delirium developed and is assessed using the CAM tool."},
+  {sys:9,sn:"수술·공통",ko:"낙상",en:"fall",ex_ko:"모스 낙상 위험 점수 45점 이상으로 고위험입니다.",ex_en:"The patient is at high risk with a Morse Fall Scale score of 45 or above."},
+  {sys:9,sn:"수술·공통",ko:"무균술",en:"aseptic technique",ex_ko:"중심정맥관 삽입 시 최대 무균 장벽을 적용합니다.",ex_en:"Maximal sterile barrier precautions are applied during central line insertion."},
+  {sys:9,sn:"수술·공통",ko:"격리",en:"isolation precautions",ex_ko:"MRSA 보균자는 접촉 주의로 격리합니다.",ex_en:"MRSA carriers are placed on contact precautions."},
+  {sys:9,sn:"수술·공통",ko:"정맥주사",en:"intravenous (IV)",ex_ko:"IV line을 확보하고 NS 1L를 투여합니다.",ex_en:"An IV line is established and 1 L of normal saline is administered."},
+  {sys:9,sn:"수술·공통",ko:"SBAR",en:"situation-background-assessment-recommendation",ex_ko:"SBAR 형식으로 의사에게 환자 상태를 보고합니다.",ex_en:"The patient's condition is reported to the physician using the SBAR format."},
+  {sys:9,sn:"수술·공통",ko:"인계",en:"handover",ex_ko:"SBAR을 이용한 인계로 오류를 줄입니다.",ex_en:"Errors are reduced through SBAR-based handover."},
+  {sys:9,sn:"수술·공통",ko:"퇴원계획",en:"discharge planning",ex_ko:"퇴원 계획에 약물 교육과 추적 관찰을 포함합니다.",ex_en:"Discharge planning includes medication education and follow-up care."},
+];
+
+let quizList = [];
+let curIdx = 0;
+let score = 0;
+let correctCount = 0;
+let wrongCount = 0;
+let answered = false;
+let selectedMode = 'all';
+let selectedSys = 'all';
+let quizCount = 20;
+
+// Settings UI
+document.getElementById('modeGroup').addEventListener('click', e=>{
+  const b = e.target.closest('.set-btn'); if(!b) return;
+  document.querySelectorAll('#modeGroup .set-btn').forEach(x=>x.classList.remove('active'));
+  b.classList.add('active'); selectedMode = b.dataset.mode;
+});
+document.getElementById('sysGroup').addEventListener('click', e=>{
+  const b = e.target.closest('.set-btn'); if(!b) return;
+  document.querySelectorAll('#sysGroup .set-btn').forEach(x=>x.classList.remove('active'));
+  b.classList.add('active'); selectedSys = b.dataset.sys;
+});
+
+function shuffle(arr){ for(let i=arr.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[arr[i],arr[j]]=[arr[j],arr[i]];} return arr; }
+
+function startQuiz(){
+  quizCount = Math.min(100, Math.max(5, parseInt(document.getElementById('countInput').value)||20));
+  let pool = selectedSys==='all' ? [...DATA] : DATA.filter(d=>d.sys===parseInt(selectedSys));
+  if(pool.length===0){ alert('해당 계통의 데이터가 없습니다.'); return; }
+  pool = shuffle(pool);
+  quizList = [];
+  let i=0;
+  while(quizList.length < quizCount){
+    const d = pool[i % pool.length];
+    let types = [];
+    if(selectedMode==='all') types=['ko2en','en2ko','sentence'];
+    else types=[selectedMode];
+    const type = types[Math.floor(Math.random()*types.length)];
+    quizList.push({data:d, type});
+    i++;
+    if(i>=pool.length*3 && quizList.length<quizCount) break;
+  }
+  curIdx=0; score=0; correctCount=0; wrongCount=0;
+  document.getElementById('startScreen').style.display='none';
+  document.getElementById('resultScreen').style.display='none';
+  document.getElementById('resultScreen').classList.remove('show');
+  document.getElementById('quizScreen').style.display='block';
+  document.getElementById('headerScore').textContent='0점';
+  renderQuestion();
+}
+
+function showStart(){
+  document.getElementById('startScreen').style.display='block';
+  document.getElementById('quizScreen').style.display='none';
+  document.getElementById('resultScreen').style.display='none';
+  document.getElementById('resultScreen').classList.remove('show');
+}
+
+function renderQuestion(){
+  if(curIdx>=quizList.length){ showResult(); return; }
+  answered=false;
+  const q = quizList[curIdx];
+  const {data,type} = q;
+  const pct = Math.round(curIdx/quizList.length*100);
+  document.getElementById('progressFill').style.width = pct+'%';
+  document.getElementById('qCounter').textContent = `${curIdx+1} / ${quizList.length}`;
+  document.getElementById('qSysTag').textContent = data.sn;
+  const typeTag = document.getElementById('qTypeTag');
+  typeTag.className = 'quiz-type-tag '+type;
+  typeTag.textContent = type==='ko2en'?'한→영':type==='en2ko'?'영→한':'예문 배치';
+
+  hideFeedback();
+  document.getElementById('checkBtn').style.display='';
+  document.getElementById('nextBtn').style.display='none';
+  document.getElementById('skipNote').textContent='';
+
+  if(type==='sentence'){
+    renderSentence(q);
+  } else {
+    renderMC(q);
+  }
+}
+
+function renderMC(q){
+  const {data,type} = q;
+  document.getElementById('sentenceArea').style.display='none';
+  document.getElementById('mcOptions').style.display='';
+  const qLabel = document.getElementById('qLabel');
+  const qText = document.getElementById('qText');
+  if(type==='ko2en'){
+    qLabel.textContent='다음 한국어 용어의 영어 표현은?';
+    qText.innerHTML = data.ko;
+  } else {
+    qLabel.textContent='다음 영어 용어의 한국어 표현은?';
+    qText.innerHTML = '<span class="highlight">'+data.en+'</span>';
+  }
+  // Build MC options
+  const pool = DATA.filter(d=>d.sys===data.sys||Math.random()>0.6);
+  let wrongs = shuffle(pool.filter(d=>d!==data)).slice(0,3);
+  while(wrongs.length<3){
+    const extra = shuffle(DATA.filter(d=>d!==data&&!wrongs.includes(d)))[0];
+    if(extra) wrongs.push(extra);
+    else break;
+  }
+  const opts = shuffle([data,...wrongs.slice(0,3)]);
+  const mc = document.getElementById('mcOptions');
+  mc.innerHTML='';
+  const labels=['A','B','C','D'];
+  opts.forEach((opt,i)=>{
+    const btn = document.createElement('button');
+    btn.className='mc-option';
+    btn.innerHTML=`<span class="mc-opt-label">${labels[i]}</span>${type==='ko2en'?opt.en:opt.ko}`;
+    btn.onclick=()=>selectMC(btn, opt===data, type==='ko2en'?data.en:data.ko);
+    mc.appendChild(btn);
+  });
+}
+
+function selectMC(btn, isCorrect, correctAns){
+  if(answered) return;
+  answered=true;
+  const allBtns = document.querySelectorAll('.mc-option');
+  allBtns.forEach(b=>b.disabled=true);
+  if(isCorrect){
+    btn.classList.add('correct'); score+=10; correctCount++;
+    showFeedback(true,'정답입니다! 🎉', '');
+  } else {
+    btn.classList.add('wrong'); wrongCount++;
+    allBtns.forEach(b=>{ if(b.textContent.includes(correctAns)) b.classList.add('correct'); });
+    showFeedback(false,'오답입니다','정답: '+correctAns);
+  }
+  document.getElementById('headerScore').textContent=score+'점';
+  document.getElementById('checkBtn').style.display='none';
+  document.getElementById('nextBtn').style.display='';
+}
+
+// Sentence mode
+let sentenceParts = [];
+let userAnswer = [];
+
+function renderSentence(q){
+  document.getElementById('mcOptions').style.display='none';
+  document.getElementById('sentenceArea').style.display='block';
+  const {data} = q;
+  document.getElementById('qLabel').textContent='다음 한글 예문에 해당하는 영어 예문을 완성하세요.';
+  document.getElementById('qText').textContent = data.ex_ko;
+
+  const sentence = data.ex_en;
+  const words = sentence.replace(/([.,!?;:])/g,' $1').split(/\s+/).filter(w=>w.length>0);
+  // Deduplicate and shuffle for word bank
+  const unique = [...new Set(words)];
+  sentenceParts = words;
+  userAnswer = [];
+  const shuffled = shuffle([...unique]);
+
+  const wb = document.getElementById('wordBank');
+  wb.innerHTML='';
+  shuffled.forEach((w,i)=>{
+    const chip = document.createElement('div');
+    chip.className='word-chip'; chip.textContent=w; chip.dataset.word=w; chip.dataset.idx=i;
+    chip.onclick=()=>addWord(chip,w);
+    wb.appendChild(chip);
+  });
+  document.getElementById('answerSlots').innerHTML='<span style="color:var(--text3);font-size:0.82rem;align-self:center">단어를 클릭해 추가하세요</span>';
+}
+
+function addWord(chip,word){
+  if(chip.classList.contains('used')) return;
+  chip.classList.add('used');
+  userAnswer.push({word,chipEl:chip});
+  renderAnswerSlots();
+}
+
+function renderAnswerSlots(){
+  const slots = document.getElementById('answerSlots');
+  slots.innerHTML='';
+  if(userAnswer.length===0){
+    slots.innerHTML='<span style="color:var(--text3);font-size:0.82rem;align-self:center">단어를 클릭해 추가하세요</span>';
+    return;
+  }
+  userAnswer.forEach((item,i)=>{
+    const s = document.createElement('div');
+    s.className='answer-slot'; s.textContent=item.word;
+    s.onclick=()=>{
+      item.chipEl.classList.remove('used');
+      userAnswer.splice(i,1);
+      renderAnswerSlots();
+    };
+    slots.appendChild(s);
+  });
+}
+
+function checkAnswer(){
+  if(quizList[curIdx].type!=='sentence'){ return; }
+  if(answered) return;
+  if(userAnswer.length===0){ alert('단어를 배치해 주세요.'); return; }
+  answered=true;
+  const userSentence = userAnswer.map(x=>x.word).join(' ');
+  const correct = sentenceParts.join(' ');
+  const isCorrect = normalize(userSentence)===normalize(correct);
+
+  // Color slots
+  const slots = document.querySelectorAll('.answer-slot');
+  const correctWords = sentenceParts;
+  slots.forEach((s,i)=>{
+    if(i<correctWords.length && normalize(userAnswer[i].word)===normalize(correctWords[i])) s.classList.add('correct-chip');
+    else s.classList.add('wrong-chip');
+  });
+  // Disable bank
+  document.querySelectorAll('.word-chip').forEach(c=>c.style.pointerEvents='none');
+
+  if(isCorrect){ score+=10; correctCount++; showFeedback(true,'완벽합니다! 모든 단어 순서가 맞습니다 🎉',''); }
+  else { wrongCount++; showFeedback(false,'순서가 맞지 않습니다','정답: '+correct); }
+  document.getElementById('headerScore').textContent=score+'점';
+  document.getElementById('checkBtn').style.display='none';
+  document.getElementById('nextBtn').style.display='';
+}
+
+function normalize(s){ return s.toLowerCase().replace(/\s+/g,' ').trim(); }
+
+function skipQuestion(){
+  if(!answered){ wrongCount++; }
+  nextQuestion();
+}
+
+function nextQuestion(){
+  curIdx++;
+  renderQuestion();
+}
+
+function showFeedback(ok, msg, sub){
+  const fb = document.getElementById('feedback');
+  fb.className='feedback show '+(ok?'correct':'wrong');
+  document.getElementById('fbIcon').textContent = ok?'✓':'✗';
+  document.getElementById('fbText').innerHTML = msg+(sub?`<span class="fb-answer">${sub}</span>`:'');
+}
+
+function hideFeedback(){
+  document.getElementById('feedback').className='feedback';
+}
+
+function showResult(){
+  document.getElementById('quizScreen').style.display='none';
+  const rs = document.getElementById('resultScreen');
+  rs.style.display='block'; rs.classList.add('show');
+  const pct = quizList.length>0?Math.round(correctCount/quizList.length*100):0;
+  document.getElementById('resultScore').textContent=pct+'%';
+  document.getElementById('rCorrect').textContent=correctCount;
+  document.getElementById('rWrong').textContent=wrongCount;
+  document.getElementById('rTotal').textContent=quizList.length;
+  document.getElementById('progressFill').style.width='100%';
+}
+</script>
+</body>
+</html>
